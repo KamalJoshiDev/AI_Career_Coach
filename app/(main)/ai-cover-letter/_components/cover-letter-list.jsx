@@ -42,7 +42,7 @@ export default function CoverLetterList({ coverLetters }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No Cover Letters Yet</CardTitle>
+          <CardTitle className="font-display text-2xl font-medium">No cover letters yet</CardTitle>
           <CardDescription>
             Create your first cover letter to get started
           </CardDescription>
@@ -54,14 +54,14 @@ export default function CoverLetterList({ coverLetters }) {
   return (
     <div className="space-y-4">
       {coverLetters.map((letter) => (
-        <Card key={letter.id} className="group relative ">
+        <Card key={letter.id} className="group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50">
           <CardHeader>
             <div className="flex items-start justify-between">
               <div>
-                <CardTitle className="text-xl gradient-title">
+                <CardTitle className="font-display text-2xl font-medium leading-tight">
                   {letter.jobTitle} at {letter.companyName}
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="font-mono text-[11px]">
                   Created {format(new Date(letter.createdAt), "PPP")}
                 </CardDescription>
               </div>

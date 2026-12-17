@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy, CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -12,48 +12,66 @@ export default function QuizResult({
 }) {
   if (!result) return null;
 
+  const correct = result.questions.filter((q) => q.isCorrect).length;
+
   return (
     <div className="mx-auto">
-      <h1 className="flex items-center gap-2 text-3xl gradient-title">
-        <Trophy className="h-6 w-6 text-yellow-500" />
-        Quiz Results
-      </h1>
-
-      <CardContent className="space-y-6">
-        {/* Score Overview */}
-        <div className="text-center space-y-2">
-          <h3 className="text-2xl font-bold">{result.quizScore.toFixed(1)}%</h3>
-          <Progress value={result.quizScore} className="w-full" />
+      <CardContent className="space-y-8 p-0 sm:p-2">
+        {/* Score overview */}
+        <div className="space-y-3 text-center">
+          <p className="eyebrow">{result.category} quiz result</p>
+          <h3 className="font-display text-7xl font-medium text-primary">
+            {result.quizScore.toFixed(0)}
+            <span className="text-3xl text-muted-foreground">%</span>
+          </h3>
+          <p className="font-mono text-xs text-muted-foreground">
+            {correct} of {result.questions.length} correct
+          </p>
+          <Progress value={result.quizScore} className="mx-auto w-full max-w-sm" />
         </div>
 
-        {/* Improvement Tip */}
+        {/* Improvement tip */}
         {result.improvementTip && (
-          <div className="bg-muted p-4 rounded-lg">
-            <p className="font-medium">Improvement Tip:</p>
-            <p className="text-muted-foreground">{result.improvementTip}</p>
+          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <p className="eyebrow mb-1">Improvement tip</p>
+            <p className="text-sm text-muted-foreground">
+              {result.improvementTip}
+            </p>
           </div>
         )}
 
-        {/* Questions Review */}
-        <div className="space-y-4">
-          <h3 className="font-medium">Question Review</h3>
+        {/* Questions review */}
+        <div className="space-y-3">
+          <h3 className="font-display text-xl font-medium">Question review</h3>
           {result.questions.map((q, index) => (
-            <div key={index} className="border rounded-lg p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{q.question}</p>
+            <div key={index} className="space-y-3 rounded-xl border bg-background/30 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium">
+                  <span className="mr-2 font-mono text-xs text-muted-foreground">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  {q.question}
+                </p>
                 {q.isCorrect ? (
-                  <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0" />
+                  <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-400" />
                 ) : (
-                  <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                  <XCircle className="h-5 w-5 flex-shrink-0 text-rose-500" />
                 )}
               </div>
-              <div className="text-sm text-muted-foreground">
-                <p>Your answer: {q.userAnswer}</p>
-                {!q.isCorrect && <p>Correct answer: {q.answer}</p>}
+              <div className="space-y-1 text-sm">
+                <p className="text-muted-foreground">
+                  Your answer: <span className="text-foreground">{q.userAnswer}</span>
+                </p>
+                {!q.isCorrect && (
+                  <p className="text-muted-foreground">
+                    Correct answer:{" "}
+                    <span className="text-emerald-400">{q.answer}</span>
+                  </p>
+                )}
               </div>
-              <div className="text-sm bg-muted p-2 rounded">
-                <p className="font-medium">Explanation:</p>
-                <p>{q.explanation}</p>
+              <div className="rounded-lg bg-muted/60 p-3 text-sm">
+                <p className="eyebrow mb-1">Explanation</p>
+                <p className="text-muted-foreground">{q.explanation}</p>
               </div>
             </div>
           ))}
@@ -61,9 +79,9 @@ export default function QuizResult({
       </CardContent>
 
       {!hideStartNew && (
-        <CardFooter>
+        <CardFooter className="p-0 pt-6 sm:p-2 sm:pt-6">
           <Button onClick={onStartNew} className="w-full">
-            Start New Quiz
+            Start new quiz
           </Button>
         </CardFooter>
       )}

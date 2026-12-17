@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import MDEditor from "@uiw/react-md-editor";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,6 +62,7 @@ function parseFeedback(resume) {
 
 export default function ResumeBuilder({ resumes = [], resume = null }) {
   const router = useRouter();
+  const { resolvedTheme } = useTheme();
   const initialContent = resume?.content;
   const initialFormData = resume?.formData;
   const [name, setName] = useState(resume?.name ?? "My Resume");
@@ -220,7 +222,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
   };
 
   return (
-    <div data-color-mode="light" className="space-y-4">
+    <div data-color-mode={resolvedTheme === "dark" ? "dark" : "light"} className="space-y-4">
       {/* Resume switcher */}
       <div className="flex flex-wrap items-center gap-2">
         {resumes.map((r) => (
@@ -241,10 +243,13 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
         </Link>
       </div>
 
-      <div className="flex flex-col md:flex-row justify-between items-center gap-2">
-        <h1 className="font-bold gradient-title text-5xl md:text-6xl">
-          Resume Builder
-        </h1>
+      <div className="reveal flex flex-col justify-between gap-4 pt-2 md:flex-row md:items-end">
+        <div>
+          <p className="eyebrow mb-3">Documents</p>
+          <h1 className="gradient-title text-4xl leading-[1.05] md:text-5xl lg:text-6xl">
+            Resume Builder
+          </h1>
+        </div>
         <div className="space-x-2 flex flex-wrap items-center justify-end gap-y-2">
           <Input
             value={name}
@@ -323,8 +328,8 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
             {/* Contact Information */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Contact Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/50">
+              <h3 className="font-display text-xl font-medium">Contact Information</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 border rounded-2xl bg-muted/30">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Email</label>
                   <Input
@@ -385,7 +390,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
 
             {/* Summary */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Professional Summary</h3>
+              <h3 className="font-display text-xl font-medium">Professional Summary</h3>
               <Controller
                 name="summary"
                 control={control}
@@ -405,7 +410,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
 
             {/* Skills */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Skills</h3>
+              <h3 className="font-display text-xl font-medium">Skills</h3>
               <Controller
                 name="skills"
                 control={control}
@@ -425,7 +430,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
 
             {/* Experience */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Work Experience</h3>
+              <h3 className="font-display text-xl font-medium">Work Experience</h3>
               <Controller
                 name="experience"
                 control={control}
@@ -446,7 +451,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
 
             {/* Education */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Education</h3>
+              <h3 className="font-display text-xl font-medium">Education</h3>
               <Controller
                 name="education"
                 control={control}
@@ -467,7 +472,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
 
             {/* Projects */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Projects</h3>
+              <h3 className="font-display text-xl font-medium">Projects</h3>
               <Controller
                 name="projects"
                 control={control}
@@ -520,7 +525,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
               </span>
             </div>
           )}
-          <div className="border rounded-lg">
+          <div className="overflow-hidden rounded-2xl border">
             <MDEditor
               value={previewContent}
               onChange={setPreviewContent}
@@ -529,7 +534,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
             />
           </div>
           <div className="hidden">
-            <div id="resume-pdf">
+            <div id="resume-pdf" data-color-mode="light">
               <MDEditor.Markdown
                 source={previewContent}
                 style={{
@@ -545,7 +550,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
       {/* ATS check */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 font-display text-2xl font-medium">
             <Sparkles className="h-5 w-5" />
             ATS score
           </CardTitle>

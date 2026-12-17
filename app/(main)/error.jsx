@@ -15,6 +15,11 @@ export default function Error({ error, reset }) {
         We could not load this page. This can happen when the database is waking
         up after being idle. Please try again.
       </p>
+      {process.env.NODE_ENV === "development" && error?.message && (
+        <pre className="max-w-xl whitespace-pre-wrap rounded-2xl border bg-card p-4 text-left font-mono text-xs text-muted-foreground">
+          {error.message}
+        </pre>
+      )}
       <Button onClick={() => reset()}>Try again</Button>
     </div>
   );

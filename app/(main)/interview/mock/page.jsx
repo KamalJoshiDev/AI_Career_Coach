@@ -1,29 +1,27 @@
-import { requireOnboarding } from "@/lib/require-onboarding";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/page-header";
+import { requireOnboarding } from "@/lib/require-onboarding";
 import Quiz from "../_components/quiz";
 
 export default async function MockInterviewPage() {
   await requireOnboarding();
 
   return (
-    <div className="container mx-auto space-y-4 py-6">
-      <div className="flex flex-col space-y-2 mx-2">
-        <Link href="/interview">
-          <Button variant="link" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Interview Preparation
-          </Button>
-        </Link>
+    <div className="mx-auto max-w-3xl">
+      <Link href="/interview">
+        <Button variant="ghost" className="mb-4 gap-2 pl-2 text-muted-foreground">
+          <ArrowLeft className="h-4 w-4" />
+          Back to interview preparation
+        </Button>
+      </Link>
 
-        <div>
-          <h1 className="text-6xl font-bold gradient-title">Mock Interview</h1>
-          <p className="text-muted-foreground">
-            Test your knowledge with industry-specific questions
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Mock interview"
+        title="Test yourself"
+        description="Industry-specific questions with instant explanations."
+      />
 
       <Quiz />
     </div>

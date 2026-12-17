@@ -1,176 +1,192 @@
 import React from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight } from "lucide-react";
 import HeroSection from "@/components/hero";
+import CtaButton from "@/components/cta-button";
+import { Burst, Curl, LoopArrow, Sparkle, Sun } from "@/components/doodles";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import Image from "next/image";
 import { features } from "@/data/features";
-import { testimonial } from "@/data/testimonial";
 import { faqs } from "@/data/faqs";
 import { howItWorks } from "@/data/howItWorks";
+import { industries } from "@/data/industries";
+
+const specializations = industries.reduce(
+  (sum, ind) => sum + ind.subIndustries.length,
+  0
+);
+
+const stats = [
+  { value: industries.length, label: "Industry sectors" },
+  { value: specializations, label: "Specializations" },
+  { value: 10, label: "Questions per quiz" },
+  { value: 2, label: "Interview styles" },
+];
+
+// Each feature gets its own pastel panel (the last one is the dark panel)
+const panels = [
+  { bg: "bg-peach text-ink", chip: "bg-ink text-peach", span: "md:col-span-4" },
+  { bg: "bg-butter text-ink", chip: "bg-ink text-butter", span: "md:col-span-2" },
+  { bg: "bg-sky text-ink", chip: "bg-ink text-sky", span: "md:col-span-2" },
+  { bg: "bg-[#201a19] text-[#f5f1ea]", chip: "bg-primary text-[#201a19]", span: "md:col-span-4" },
+];
+
+const starColors = ["text-primary", "text-chart-2", "text-chart-3", "text-chart-4"];
+const stepColors = ["bg-peach", "bg-butter", "bg-sky", "bg-mint"];
+
+function SectionHeading({ eyebrow, title, children }) {
+  return (
+    <div className="mx-auto mb-14 max-w-2xl text-center">
+      <p className="eyebrow mb-4">{eyebrow}</p>
+      <h2 className="font-display text-4xl font-medium tracking-tight text-balance md:text-6xl">
+        {title}
+      </h2>
+      {children && (
+        <p className="mt-4 text-muted-foreground text-balance">{children}</p>
+      )}
+    </div>
+  );
+}
 
 export default function LandingPage() {
+  const marquee = industries.map((i) => i.name);
+
   return (
     <>
-      <div className="grid-background"></div>
-
-      {/* Hero Section */}
       <HeroSection />
 
-      {/* Features Section */}
-      <section className="w-full py-12 md:py-24 lg:py-32 bg-background">
-        <div className="container mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-bold tracking-tighter text-center mb-12">
-            Powerful Features for Your Career Growth
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-            {features.map((feature, index) => (
-              <Card
-                key={index}
-                className="border-2 hover:border-primary transition-colors duration-300"
-              >
-                <CardContent className="pt-6 text-center flex flex-col items-center">
-                  <div className="flex flex-col items-center justify-center">
-                    {feature.icon}
-                    <h3 className="text-xl font-bold mb-2">{feature.title}</h3>
-                    <p className="text-muted-foreground">
+      {/* Industries strip */}
+      <section
+        aria-label="Industries covered"
+        className="marquee overflow-hidden border-y border-foreground/15 bg-foreground py-5 text-background"
+      >
+        <div className="marquee-track flex w-max gap-10 whitespace-nowrap">
+          {[...marquee, ...marquee].map((name, i) => (
+            <span
+              key={i}
+              className="flex items-center gap-10 font-mono text-xs uppercase tracking-[0.25em]"
+            >
+              {name}
+              <Sparkle className={`h-4 w-4 ${starColors[i % starColors.length]}`} />
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* Features: pastel bento */}
+      <section className="relative w-full px-4 py-24 md:py-32">
+        <Burst className="float absolute right-[8%] top-20 hidden h-12 w-12 text-chart-4 md:block" />
+        <Curl className="absolute left-[5%] top-24 hidden h-16 w-24 text-chart-3 md:block" />
+        <div className="container relative mx-auto max-w-6xl">
+          <SectionHeading eyebrow="What you get" title="Four tools, one profile">
+            Everything uses what you told us about your industry and skills, so
+            nothing starts from a blank page.
+          </SectionHeading>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+            {features.map((feature, index) => {
+              const Icon = feature.icon;
+              const panel = panels[index];
+              return (
+                <div
+                  key={feature.title}
+                  className={`group relative flex min-h-[19rem] flex-col justify-between overflow-hidden rounded-[2rem] p-8 transition-all duration-300 hover:-translate-y-1 ${panel.bg} ${panel.span}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className={`grid h-14 w-14 place-items-center rounded-full ${panel.chip}`}>
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <span className="font-mono text-xs opacity-70">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-display text-3xl font-medium leading-tight">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-3 max-w-md opacity-80">
                       {feature.description}
                     </p>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="w-full py-12 md:py-24 bg-muted/50">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <h3 className="text-4xl font-bold">50+</h3>
-              <p className="text-muted-foreground">Industries Covered</p>
-            </div>
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <h3 className="text-4xl font-bold">1000+</h3>
-              <p className="text-muted-foreground">Interview Questions</p>
-            </div>
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <h3 className="text-4xl font-bold">95%</h3>
-              <p className="text-muted-foreground">Success Rate</p>
-            </div>
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <h3 className="text-4xl font-bold">24/7</h3>
-              <p className="text-muted-foreground">AI Support</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="w-full py-12 md:py-24 bg-background">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl font-bold mb-4">How It Works</h2>
-            <p className="text-muted-foreground">
-              Four simple steps to accelerate your career growth
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
-            {howItWorks.map((item, index) => (
-              <div
-                key={index}
-                className="flex flex-col items-center text-center space-y-4"
-              >
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                  {item.icon}
                 </div>
-                <h3 className="font-semibold text-xl">{item.title}</h3>
-                <p className="text-muted-foreground">{item.description}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section className="w-full py-12 md:py-24 bg-muted/50">
-        <div className="container mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-bold text-center mb-12">
-            What Our Users Say
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {testimonial.map((testimonial, index) => (
-              <Card key={index} className="bg-background">
-                <CardContent className="pt-6">
-                  <div className="flex flex-col space-y-4">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="relative h-12 w-12 flex-shrink-0">
-                        <Image
-                          width={40}
-                          height={40}
-                          src={testimonial.image}
-                          alt={testimonial.author}
-                          className="rounded-full object-cover border-2 border-primary/20"
-                        />
-                      </div>
-                      <div>
-                        <p className="font-semibold">{testimonial.author}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {testimonial.role}
-                        </p>
-                        <p className="text-sm text-primary">
-                          {testimonial.company}
-                        </p>
-                      </div>
-                    </div>
-                    <blockquote>
-                      <p className="text-muted-foreground italic relative">
-                        <span className="text-3xl text-primary absolute -top-4 -left-2">
-                          &quot;
-                        </span>
-                        {testimonial.quote}
-                        <span className="text-3xl text-primary absolute -bottom-4">
-                          &quot;
-                        </span>
-                      </p>
-                    </blockquote>
+      {/* Numbers drawn from the app itself */}
+      <section className="w-full px-4 pb-24">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 overflow-hidden rounded-[2rem] border bg-card md:grid-cols-4">
+          {stats.map((stat, i) => (
+            <div
+              key={stat.label}
+              className={`p-8 text-center md:p-10 ${i > 0 ? "md:border-l" : ""} ${
+                i % 2 === 1 ? "border-l md:border-l" : ""
+              } ${i > 1 ? "border-t md:border-t-0" : ""}`}
+            >
+              <dd className="font-display text-6xl font-medium text-primary md:text-7xl">
+                {stat.value}
+              </dd>
+              <dt className="mt-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                {stat.label}
+              </dt>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* How it works */}
+      <section id="how-it-works" className="relative w-full scroll-mt-24 px-4 py-24 md:py-28">
+        <LoopArrow className="absolute right-[6%] top-10 hidden h-32 w-32 rotate-12 text-chart-2/70 lg:block" />
+        <div className="container mx-auto max-w-6xl">
+          <SectionHeading eyebrow="How it works" title="From profile to offer, in four steps" />
+
+          <ol className="grid grid-cols-1 gap-6 md:grid-cols-4">
+            {howItWorks.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <li
+                  key={item.title}
+                  className="relative rounded-[2rem] border bg-card p-7 transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`grid h-14 w-14 place-items-center rounded-full font-display text-2xl font-medium text-ink ${stepColors[index]}`}
+                    >
+                      {index + 1}
+                    </span>
+                    <Icon className="h-5 w-5 text-muted-foreground" />
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <h3 className="mt-8 font-display text-2xl font-medium leading-tight">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {item.description}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </section>
 
-      {/* FAQ Section */}
-      <section className="w-full py-12 md:py-24">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl font-bold mb-4">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-muted-foreground">
-              Find answers to common questions about our platform
-            </p>
-          </div>
-
-          <div className="max-w-3xl mx-auto">
+      {/* FAQ */}
+      <section className="w-full px-4 py-24">
+        <div className="container mx-auto max-w-3xl">
+          <SectionHeading eyebrow="FAQ" title="Questions, answered" />
+          <div className="rounded-[2rem] border bg-card px-6 py-2 md:px-10">
             <Accordion type="single" collapsible className="w-full">
               {faqs.map((faq, index) => (
                 <AccordionItem key={index} value={`item-${index}`}>
-                  <AccordionTrigger className="text-left">
+                  <AccordionTrigger className="text-left font-display text-lg font-medium hover:no-underline">
                     {faq.question}
                   </AccordionTrigger>
-                  <AccordionContent>{faq.answer}</AccordionContent>
+                  <AccordionContent className="text-muted-foreground">
+                    {faq.answer}
+                  </AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
@@ -178,26 +194,26 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="w-full">
-        <div className="mx-auto py-24 gradient rounded-lg">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center max-w-3xl mx-auto">
-            <h2 className="text-3xl font-bold tracking-tighter text-primary-foreground sm:text-4xl md:text-5xl">
-              Ready to Accelerate Your Career?
+      {/* CTA */}
+      <section className="w-full px-4 pb-24">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-[#201a19] px-6 py-24 text-center text-[#f5f1ea]">
+          <Sun className="absolute -left-4 bottom-0 h-20 w-36 -rotate-6 text-primary" />
+          <Burst className="float absolute right-[10%] top-10 h-14 w-14 text-chart-4" />
+          <Sparkle className="float absolute left-[14%] top-12 h-9 w-9 text-chart-2" style={{ animationDelay: "-3s" }} />
+          <Sparkle className="float absolute bottom-12 right-[16%] h-8 w-8 text-chart-3" style={{ animationDelay: "-5s" }} />
+          <div className="relative mx-auto max-w-2xl space-y-6">
+            <h2 className="font-display text-5xl font-medium tracking-tight text-balance md:text-7xl">
+              Ready for your next move?
             </h2>
-            <p className="mx-auto max-w-[600px] text-primary-foreground/80 md:text-xl">
-              Join thousands of professionals who are advancing their careers
-              with AI-powered guidance.
+            <p className="text-lg text-[#f5f1ea]/70">
+              Set up your profile in two minutes and get your first industry
+              insights right away.
             </p>
-            <Link href="/dashboard" passHref>
-              <Button
-                size="lg"
-                variant="secondary"
-                className="h-11 mt-5 animate-bounce"
-              >
-                Start Your Journey Today <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+            <div className="pt-4">
+              <CtaButton href="/dashboard" tone="orange">
+                Start now
+              </CtaButton>
+            </div>
           </div>
         </div>
       </section>

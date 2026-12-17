@@ -94,10 +94,11 @@ const OnboardingForm = ({ industries, initialData = null }) => {
   const watchIndustry = watch("industry");
 
   return (
-    <div className="flex items-center justify-center bg-background">
-      <Card className="w-full max-w-lg mt-10 mx-2">
+    <div className="reveal flex items-center justify-center">
+      <Card className="mx-2 mt-4 w-full max-w-xl p-2 shadow-2xl">
         <CardHeader>
-          <CardTitle className="gradient-title text-4xl">
+          <p className="eyebrow mb-1">{isEditing ? "Profile" : "Welcome"}</p>
+          <CardTitle className="gradient-title text-4xl leading-tight md:text-5xl">
             {isEditing ? "Edit Your Profile" : "Complete Your Profile"}
           </CardTitle>
           <CardDescription>

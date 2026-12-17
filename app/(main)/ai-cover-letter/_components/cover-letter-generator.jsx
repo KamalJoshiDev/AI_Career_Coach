@@ -57,10 +57,10 @@ export default function CoverLetterGenerator() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="reveal delay-1 space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Job Details</CardTitle>
+          <CardTitle className="font-display text-2xl font-medium">Job details</CardTitle>
           <CardDescription>
             Provide information about the position you&apos;re applying for
           </CardDescription>
@@ -68,7 +68,7 @@ export default function CoverLetterGenerator() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {/* Form fields remain the same */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="companyName">Company Name</Label>
                 <Input

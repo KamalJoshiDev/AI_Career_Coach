@@ -2,26 +2,27 @@ import { BrainCircuit, Briefcase, LineChart, ScrollText } from "lucide-react";
 
 export const features = [
   {
-    icon: <BrainCircuit className="w-10 h-10 mb-4 text-primary" />,
-    title: "AI-Powered Career Guidance",
-    description:
-      "Get personalized career advice and insights powered by advanced AI technology.",
-  },
-  {
-    icon: <Briefcase className="w-10 h-10 mb-4 text-primary" />,
-    title: "Interview Preparation",
-    description:
-      "Practice with role-specific questions and get instant feedback to improve your performance.",
-  },
-  {
-    icon: <LineChart className="w-10 h-10 mb-4 text-primary" />,
+    icon: LineChart,
     title: "Industry Insights",
     description:
-      "Stay ahead with real-time industry trends, salary data, and market analysis.",
+      "Salary ranges, growth, demand and the skills that matter in your industry, refreshed every week.",
   },
   {
-    icon: <ScrollText className="w-10 h-10 mb-4 text-primary" />,
-    title: "Smart Resume Creation",
-    description: "Generate ATS-optimized resumes with AI assistance.",
+    icon: ScrollText,
+    title: "Resume Builder + ATS Score",
+    description:
+      "Build up to ten resumes, polish entries with AI, export a PDF, and check how an applicant tracking system would score it.",
+  },
+  {
+    icon: BrainCircuit,
+    title: "Tailored Cover Letters",
+    description:
+      "Paste a job description and get a letter written around your skills. Edit it, copy it or download it as a PDF.",
+  },
+  {
+    icon: Briefcase,
+    title: "Interview Practice",
+    description:
+      "Technical and behavioral quizzes for your role, scored on the server, with explanations and a tip after each one.",
   },
 ];

@@ -25,52 +25,58 @@ export default function QuizList({ assessments }) {
 
   return (
     <>
-      <Card>
+      <Card className="reveal delay-3">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="gradient-title text-3xl md:text-4xl">
-                Recent Quizzes
+              <CardTitle className="font-display text-2xl font-medium">
+                Recent quizzes
               </CardTitle>
               <CardDescription>
                 Review your past quiz performance
               </CardDescription>
             </div>
             <Button onClick={() => router.push("/interview/mock")}>
-              Start New Quiz
+              Start new quiz
             </Button>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          {!assessments?.length && (
+            <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+              No quizzes yet. Start your first one to see your results here.
+            </p>
+          )}
+          <div className="space-y-3">
             {assessments?.map((assessment, i) => (
-              <Card
+              <button
                 key={assessment.id}
-                className="cursor-pointer hover:bg-muted/50 transition-colors"
+                type="button"
+                className="group flex w-full items-center gap-4 rounded-xl border bg-background/30 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/50"
                 onClick={() => setSelectedQuiz(assessment)}
               >
-                <CardHeader>
-                  <CardTitle className="gradient-title text-2xl">
-                    {assessment.category} Quiz {i + 1}
-                  </CardTitle>
-                  <CardDescription className="flex justify-between w-full">
-                    <div>Score: {assessment.quizScore.toFixed(1)}%</div>
-                    <div>
+                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-primary/30 bg-primary/10 font-display text-lg font-medium text-primary">
+                  {Math.round(assessment.quizScore)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-lg font-medium">
+                      {assessment.category} quiz {i + 1}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">
                       {format(
                         new Date(assessment.createdAt),
-                        "MMMM dd, yyyy HH:mm"
+                        "MMM dd, yyyy · HH:mm"
                       )}
-                    </div>
-                  </CardDescription>
-                </CardHeader>
-                {assessment.improvementTip && (
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">
+                    </span>
+                  </div>
+                  {assessment.improvementTip && (
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                       {assessment.improvementTip}
                     </p>
-                  </CardContent>
-                )}
-              </Card>
+                  )}
+                </div>
+              </button>
             ))}
           </div>
         </CardContent>

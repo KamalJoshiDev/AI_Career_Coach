@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import MDEditor from "@uiw/react-md-editor";
+import { useTheme } from "next-themes";
 import html2pdf from "html2pdf.js/dist/html2pdf.min.js";
 import { Check, Copy, Download, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { updateCoverLetter } from "@/actions/cover-letter";
 
 const CoverLetterPreview = ({ id, content, title = "cover-letter" }) => {
+  const { resolvedTheme } = useTheme();
   const [value, setValue] = useState(content ?? "");
   const [savedValue, setSavedValue] = useState(content ?? "");
   const [copied, setCopied] = useState(false);
@@ -63,7 +65,7 @@ const CoverLetterPreview = ({ id, content, title = "cover-letter" }) => {
   };
 
   return (
-    <div data-color-mode="light" className="py-4 space-y-3">
+    <div data-color-mode={resolvedTheme === "dark" ? "dark" : "light"} className="py-4 space-y-3">
       <div className="flex flex-wrap gap-2 justify-end">
         <Button variant="outline" onClick={handleCopy}>
           {copied ? (
@@ -95,7 +97,7 @@ const CoverLetterPreview = ({ id, content, title = "cover-letter" }) => {
 
       {/* Hidden copy used to create the PDF */}
       <div className="hidden">
-        <div id="cover-letter-pdf">
+        <div id="cover-letter-pdf" data-color-mode="light">
           <MDEditor.Markdown
             source={value}
             style={{ background: "white", color: "black" }}

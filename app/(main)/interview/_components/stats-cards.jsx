@@ -1,5 +1,5 @@
 import { Brain, Target, Trophy } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import StatCard from "@/components/stat-card";
 
 export default function StatsCards({ assessments }) {
   const getAverageScore = () => {
@@ -26,44 +26,27 @@ export default function StatsCards({ assessments }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Average Score</CardTitle>
-          <Trophy className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{getAverageScore()}%</div>
-          <p className="text-xs text-muted-foreground">
-            Across all assessments
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
-            Questions Practiced
-          </CardTitle>
-          <Brain className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{getTotalQuestions()}</div>
-          <p className="text-xs text-muted-foreground">Total questions</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Latest Score</CardTitle>
-          <Target className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">
-            {getLatestAssessment()?.quizScore.toFixed(1) || 0}%
-          </div>
-          <p className="text-xs text-muted-foreground">Most recent quiz</p>
-        </CardContent>
-      </Card>
+      <StatCard
+        index={0}
+        label="Average score"
+        value={`${getAverageScore()}%`}
+        hint="Across all quizzes"
+        icon={Trophy}
+      />
+      <StatCard
+        index={1}
+        label="Questions practiced"
+        value={getTotalQuestions()}
+        hint="Total questions answered"
+        icon={Brain}
+      />
+      <StatCard
+        index={2}
+        label="Latest score"
+        value={`${getLatestAssessment()?.quizScore.toFixed(1) || 0}%`}
+        hint="Most recent quiz"
+        icon={Target}
+      />
     </div>
   );
 }

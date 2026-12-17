@@ -1,15 +1,6 @@
 import React from "react";
-import { Button } from "./ui/button";
-import {
-  PenBox,
-  LayoutDashboard,
-  FileText,
-  GraduationCap,
-  ChevronDown,
-  StarsIcon,
-  UserCog,
-} from "lucide-react";
 import Link from "next/link";
+import { Menu } from "lucide-react";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import {
   DropdownMenu,
@@ -17,89 +8,56 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
 import { checkUser } from "@/lib/checkUser";
+import ThemeToggle from "@/components/theme-toggle";
+import NavLinks from "@/components/nav-links";
+import { navLinks } from "@/components/nav-data";
+import CtaButton from "@/components/cta-button";
 
 export default async function Header() {
   await checkUser();
 
   return (
-    <header className="fixed top-0 w-full border-b bg-background/80 backdrop-blur-md z-50 supports-[backdrop-filter]:bg-background/60">
-      <nav className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/">
-          <Image
-            src={"/logo.png"}
-            alt="Sensai Logo"
-            width={200}
-            height={60}
-            className="h-12 py-1 w-auto object-contain"
-          />
+    <header className="absolute inset-x-0 top-0 z-50">
+      <div className="flex h-20 items-center justify-between px-4 sm:px-8">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-foreground font-display text-base font-semibold text-background">
+            C
+          </span>
+          <span className="font-display text-xl font-semibold tracking-tight">
+            Career<span className="text-primary">.</span>Coach
+          </span>
         </Link>
 
-        {/* Action Buttons */}
-        <div className="flex items-center space-x-2 md:space-x-4">
+        {/* Everything else sits on the right; the middle stays empty */}
+        <div className="flex items-center gap-2">
           <Show when="signed-in">
-            <Link href="/dashboard">
-              <Button
-                variant="outline"
-                className="hidden md:inline-flex items-center gap-2"
-              >
-                <LayoutDashboard className="h-4 w-4" />
-                Industry Insights
-              </Button>
-              <Button variant="ghost" className="md:hidden w-10 h-10 p-0">
-                <LayoutDashboard className="h-4 w-4" />
-              </Button>
-            </Link>
+            <NavLinks />
+          </Show>
 
-            {/* Growth Tools Dropdown */}
+          <ThemeToggle />
+
+          <Show when="signed-in">
+            {/* Menu for small screens */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button className="flex items-center gap-2">
-                  <StarsIcon className="h-4 w-4" />
-                  <span className="hidden md:block">Growth Tools</span>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
+                <button
+                  type="button"
+                  aria-label="Open menu"
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card/70 md:hidden"
+                >
+                  <Menu className="h-[18px] w-[18px]" />
+                </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild>
-                  <Link href="/resume" className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Build Resume
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link
-                    href="/ai-cover-letter"
-                    className="flex items-center gap-2"
-                  >
-                    <PenBox className="h-4 w-4" />
-                    Cover Letter
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/interview" className="flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4" />
-                    Interview Prep
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile" className="flex items-center gap-2">
-                    <UserCog className="h-4 w-4" />
-                    Edit Profile
-                  </Link>
-                </DropdownMenuItem>
+                {navLinks.map((link) => (
+                  <DropdownMenuItem key={link.href} asChild>
+                    <Link href={link.href}>{link.label}</Link>
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </Show>
 
-          <Show when="signed-out">
-            <SignInButton>
-              <Button variant="outline">Sign In</Button>
-            </SignInButton>
-          </Show>
-
-          <Show when="signed-in">
             <UserButton
               appearance={{
                 elements: {
@@ -111,8 +69,22 @@ export default async function Header() {
               afterSignOutUrl="/"
             />
           </Show>
+
+          <Show when="signed-out">
+            <SignInButton>
+              <button
+                type="button"
+                className="hidden h-10 items-center rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+              >
+                Sign in
+              </button>
+            </SignInButton>
+            <CtaButton href="/dashboard" tone="dark" size="sm">
+              Get started
+            </CtaButton>
+          </Show>
         </div>
-      </nav>
+      </div>
     </header>
   );
 }

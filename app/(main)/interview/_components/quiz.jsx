@@ -16,6 +16,8 @@ import { generateQuiz, saveQuizResult } from "@/actions/interview";
 import QuizResult from "./quiz-result";
 import useFetch from "@/hooks/use-fetch";
 import { BarLoader } from "react-spinners";
+import { Loader2 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 
 export default function Quiz() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -93,7 +95,7 @@ export default function Quiz() {
   // Show results if quiz is completed
   if (resultData) {
     return (
-      <div className="mx-2">
+      <div>
         <QuizResult result={resultData} onStartNew={startNewQuiz} />
       </div>
     );
@@ -101,62 +103,100 @@ export default function Quiz() {
 
   if (!quizData) {
     return (
-      <Card className="mx-2">
-        <CardHeader>
-          <CardTitle>Ready to practice?</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            Each quiz contains 10 questions specific to your industry and
-            skills. Choose technical questions to test your knowledge, or
-            behavioral questions to practice how you handle workplace
-            situations.
-          </p>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2 sm:flex-row">
-          <Button onClick={() => startQuiz("Technical")} className="w-full">
-            Start Technical Quiz
-          </Button>
-          <Button
-            onClick={() => startQuiz("Behavioral")}
-            variant="outline"
-            className="w-full"
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[
+          {
+            type: "Technical",
+            title: "Technical quiz",
+            text: "10 questions that test what you know about your industry and skills.",
+            style: "default",
+          },
+          {
+            type: "Behavioral",
+            title: "Behavioral quiz",
+            text: "10 workplace situations. Pick the response a great colleague would give.",
+            style: "outline",
+          },
+        ].map((item, i) => (
+          <Card
+            key={item.type}
+            className="reveal flex flex-col justify-between transition-all hover:-translate-y-1 hover:border-primary/50"
+            style={{ animationDelay: `${0.1 + i * 0.12}s` }}
           >
-            Start Behavioral Quiz
-          </Button>
-        </CardFooter>
-      </Card>
+            <CardHeader>
+              <span className="eyebrow">0{i + 1}</span>
+              <CardTitle className="font-display text-2xl font-medium">
+                {item.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">{item.text}</p>
+            </CardContent>
+            <CardFooter>
+              <Button
+                onClick={() => startQuiz(item.type)}
+                variant={item.style}
+                className="w-full"
+              >
+                Start {item.type.toLowerCase()} quiz
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
     );
   }
 
   const question = quizData[currentQuestion];
 
+  const progress = ((currentQuestion + 1) / quizData.length) * 100;
+
   return (
-    <Card className="mx-2">
+    <Card className="reveal">
       <CardHeader>
-        <CardTitle>
-          {quiz.category} Question {currentQuestion + 1} of {quizData.length}
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <span className="eyebrow">{quiz.category} quiz</span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {currentQuestion + 1} / {quizData.length}
+          </span>
+        </div>
+        <Progress value={progress} className="mt-3" />
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-lg font-medium">{question.question}</p>
+      <CardContent className="space-y-6">
+        <p className="font-display text-2xl font-medium leading-snug">
+          {question.question}
+        </p>
         <RadioGroup
           onValueChange={handleAnswer}
           value={answers[currentQuestion]}
-          className="space-y-2"
+          className="space-y-3"
         >
-          {question.options.map((option, index) => (
-            <div key={index} className="flex items-center space-x-2">
-              <RadioGroupItem value={option} id={`option-${index}`} />
-              <Label htmlFor={`option-${index}`}>{option}</Label>
-            </div>
-          ))}
+          {question.options.map((option, index) => {
+            const selected = answers[currentQuestion] === option;
+            return (
+              <Label
+                key={index}
+                htmlFor={`option-${index}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm font-normal leading-snug transition-all hover:border-primary/60 ${
+                  selected ? "border-primary bg-primary/10" : "bg-background/30"
+                }`}
+              >
+                <RadioGroupItem value={option} id={`option-${index}`} />
+                <span className="font-mono text-xs text-muted-foreground">
+                  {String.fromCharCode(65 + index)}
+                </span>
+                <span>{option}</span>
+              </Label>
+            );
+          })}
         </RadioGroup>
 
         {showExplanation && (
-          <div className="mt-4 p-4 bg-muted rounded-lg">
-            <p className="font-medium">Explanation:</p>
-            <p className="text-muted-foreground">{question.explanation}</p>
+          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <p className="eyebrow mb-1">Explanation</p>
+            <p className="text-sm text-muted-foreground">
+              {question.explanation}
+            </p>
           </div>
         )}
       </CardContent>
@@ -167,7 +207,7 @@ export default function Quiz() {
             variant="outline"
             disabled={!answers[currentQuestion]}
           >
-            Show Explanation
+            Show explanation
           </Button>
         )}
         <Button
@@ -175,12 +215,10 @@ export default function Quiz() {
           disabled={!answers[currentQuestion] || savingResult}
           className="ml-auto"
         >
-          {savingResult && (
-            <BarLoader className="mt-4" width={"100%"} color="gray" />
-          )}
+          {savingResult && <Loader2 className="h-4 w-4 animate-spin" />}
           {currentQuestion < quizData.length - 1
-            ? "Next Question"
-            : "Finish Quiz"}
+            ? "Next question"
+            : "Finish quiz"}
         </Button>
       </CardFooter>
     </Card>

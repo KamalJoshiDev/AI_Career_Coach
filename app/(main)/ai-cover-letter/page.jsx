@@ -3,6 +3,7 @@ import { getCoverLetters } from "@/actions/cover-letter";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/page-header";
 import CoverLetterList from "./_components/cover-letter-list";
 
 export default async function CoverLetterPage() {
@@ -11,15 +12,18 @@ export default async function CoverLetterPage() {
 
   return (
     <div>
-      <div className="flex flex-col md:flex-row gap-2 items-center justify-between mb-5">
-        <h1 className="text-6xl font-bold gradient-title">My Cover Letters</h1>
+      <PageHeader
+        eyebrow="Documents"
+        title="My Cover Letters"
+        description="A tailored letter for every application. Edit, copy or download them any time."
+      >
         <Link href="/ai-cover-letter/new">
           <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Create New
+            <Plus className="h-4 w-4" />
+            Create new
           </Button>
         </Link>
-      </div>
+      </PageHeader>
 
       <CoverLetterList coverLetters={coverLetters} />
     </div>
