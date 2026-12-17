@@ -4,9 +4,10 @@ import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model } from "@/lib/gemini";
 import { revalidatePath } from "next/cache";
+import { resumeSchema } from "@/app/lib/schema";
 
 
-export async function saveResume(content) {
+export async function saveResume(content, formData) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -16,6 +17,17 @@ export async function saveResume(content) {
 
   if (!user) throw new Error("User not found");
 
+  if (typeof content !== "string" || content.length > 100_000) {
+    throw new Error("Invalid resume content");
+  }
+
+  // Form fields are saved too, so the form can be restored next time
+  const parsedForm = formData ? resumeSchema.safeParse(formData) : null;
+  if (formData && !parsedForm.success) {
+    throw new Error("Invalid resume data");
+  }
+  const form = parsedForm ? parsedForm.data : undefined;
+
   try {
     const resume = await db.resume.upsert({
       where: {
@@ -23,10 +35,12 @@ export async function saveResume(content) {
       },
       update: {
         content,
+        ...(form && { formData: form }),
       },
       create: {
         userId: user.id,
         content,
+        formData: form,
       },
     });
 

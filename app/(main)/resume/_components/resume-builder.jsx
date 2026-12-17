@@ -25,7 +25,16 @@ import { entriesToMarkdown } from "@/app/lib/helper";
 import { resumeSchema } from "@/app/lib/schema";
 import html2pdf from "html2pdf.js/dist/html2pdf.min.js";
 
-export default function ResumeBuilder({ initialContent }) {
+const EMPTY_FORM = {
+  contactInfo: {},
+  summary: "",
+  skills: "",
+  experience: [],
+  education: [],
+  projects: [],
+};
+
+export default function ResumeBuilder({ initialContent, initialFormData }) {
   const [activeTab, setActiveTab] = useState("edit");
   const [previewContent, setPreviewContent] = useState(initialContent);
   const { user } = useUser();
@@ -36,17 +45,11 @@ export default function ResumeBuilder({ initialContent }) {
     register,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(resumeSchema),
-    defaultValues: {
-      contactInfo: {},
-      summary: "",
-      skills: "",
-      experience: [],
-      education: [],
-      projects: [],
-    },
+    // Restore the saved form fields (if any)
+    defaultValues: { ...EMPTY_FORM, ...(initialFormData ?? {}) },
   });
 
   const {
@@ -65,7 +68,9 @@ export default function ResumeBuilder({ initialContent }) {
 
   // Update preview content when form values change
   useEffect(() => {
-    if (activeTab === "edit") {
+    // Only rebuild the Markdown once the form was actually changed, so opening
+    // the form tab does not overwrite hand-edited Markdown
+    if (activeTab === "edit" && (isDirty || !initialContent)) {
       const newContent = getCombinedContent();
       setPreviewContent(newContent ? newContent : initialContent);
     }
@@ -140,7 +145,7 @@ export default function ResumeBuilder({ initialContent }) {
         .trim();
 
       console.log(previewContent, formattedContent);
-      await saveResumeFn(previewContent);
+      await saveResumeFn(previewContent, data);
     } catch (error) {
       console.error("Save error:", error);
     }

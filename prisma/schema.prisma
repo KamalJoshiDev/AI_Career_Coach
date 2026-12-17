@@ -48,6 +48,7 @@ model Resume {
   userId      String    @unique    // One resume per user
   user        User      @relation(fields: [userId], references: [id])
   content     String    @db.Text // Markdown content
+  formData    Json?     // Form fields (contact, summary, skills, entries) so the form can be restored
   atsScore    Float?
   feedback    String?
   createdAt   DateTime  @default(now())

@@ -3,6 +3,7 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model } from "@/lib/gemini";
+import { signQuiz, verifyQuiz } from "@/lib/quiz-token";
 
 
 export async function generateQuiz() {
@@ -48,14 +49,29 @@ export async function generateQuiz() {
     const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
     const quiz = JSON.parse(cleanedText);
 
-    return quiz.questions;
+    const questions = quiz.questions;
+    if (
+      !Array.isArray(questions) ||
+      questions.length === 0 ||
+      !questions.every(
+        (q) =>
+          typeof q.question === "string" &&
+          Array.isArray(q.options) &&
+          typeof q.correctAnswer === "string"
+      )
+    ) {
+      throw new Error("Unexpected quiz format");
+    }
+
+    // The token lets saveQuizResult verify these questions were not changed
+    return { questions, token: signQuiz(userId, questions) };
   } catch (error) {
     console.error("Error generating quiz:", error);
     throw new Error("Failed to generate quiz questions");
   }
 }
 
-export async function saveQuizResult(questions, answers, score) {
+export async function saveQuizResult(questions, answers, token) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -65,6 +81,17 @@ export async function saveQuizResult(questions, answers, score) {
 
   if (!user) throw new Error("User not found");
 
+  if (!verifyQuiz(userId, questions, token)) {
+    throw new Error("Invalid or expired quiz. Please start a new quiz.");
+  }
+  if (
+    !Array.isArray(answers) ||
+    answers.length !== questions.length ||
+    !answers.every((a) => a === null || typeof a === "string")
+  ) {
+    throw new Error("Invalid answers");
+  }
+
   const questionResults = questions.map((q, index) => ({
     question: q.question,
     answer: q.correctAnswer,
@@ -72,6 +99,11 @@ export async function saveQuizResult(questions, answers, score) {
     isCorrect: q.correctAnswer === answers[index],
     explanation: q.explanation,
   }));
+
+  // The score is calculated here, never taken from the browser
+  const score =
+    (questionResults.filter((q) => q.isCorrect).length / questions.length) *
+    100;
 
   // Get wrong answers
   const wrongAnswers = questionResults.filter((q) => !q.isCorrect);

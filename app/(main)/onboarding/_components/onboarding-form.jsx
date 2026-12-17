@@ -30,9 +30,14 @@ import useFetch from "@/hooks/use-fetch";
 import { onboardingSchema } from "@/app/lib/schema";
 import { updateUser } from "@/actions/user";
 
-const OnboardingForm = ({ industries }) => {
+const OnboardingForm = ({ industries, initialData = null }) => {
   const router = useRouter();
-  const [selectedIndustry, setSelectedIndustry] = useState(null);
+  const isEditing = !!initialData;
+  const [selectedIndustry, setSelectedIndustry] = useState(
+    initialData
+      ? industries.find((ind) => ind.id === initialData.industry) ?? null
+      : null
+  );
 
   const {
     loading: updateLoading,
@@ -48,6 +53,15 @@ const OnboardingForm = ({ industries }) => {
     watch,
   } = useForm({
     resolver: zodResolver(onboardingSchema),
+    defaultValues: initialData
+      ? {
+          industry: initialData.industry,
+          subIndustry: initialData.subIndustry,
+          experience: String(initialData.experience),
+          skills: initialData.skills,
+          bio: initialData.bio,
+        }
+      : undefined,
   });
 
   const onSubmit = async (values) => {
@@ -67,7 +81,11 @@ const OnboardingForm = ({ industries }) => {
 
   useEffect(() => {
     if (updateResult?.success && !updateLoading) {
-      toast.success("Profile completed successfully!");
+      toast.success(
+        isEditing
+          ? "Profile updated successfully!"
+          : "Profile completed successfully!"
+      );
       router.push("/dashboard");
       router.refresh();
     }
@@ -80,11 +98,12 @@ const OnboardingForm = ({ industries }) => {
       <Card className="w-full max-w-lg mt-10 mx-2">
         <CardHeader>
           <CardTitle className="gradient-title text-4xl">
-            Complete Your Profile
+            {isEditing ? "Edit Your Profile" : "Complete Your Profile"}
           </CardTitle>
           <CardDescription>
-            Select your industry to get personalized career insights and
-            recommendations.
+            {isEditing
+              ? "Update your industry, skills and bio. Your insights, cover letters and quizzes use this information."
+              : "Select your industry to get personalized career insights and recommendations."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -92,6 +111,7 @@ const OnboardingForm = ({ industries }) => {
             <div className="space-y-2">
               <Label htmlFor="industry">Industry</Label>
               <Select
+                defaultValue={initialData?.industry || undefined}
                 onValueChange={(value) => {
                   setValue("industry", value);
                   setSelectedIndustry(
@@ -125,6 +145,12 @@ const OnboardingForm = ({ industries }) => {
               <div className="space-y-2">
                 <Label htmlFor="subIndustry">Specialization</Label>
                 <Select
+                  key={watchIndustry}
+                  defaultValue={
+                    watchIndustry === initialData?.industry
+                      ? initialData?.subIndustry
+                      : undefined
+                  }
                   onValueChange={(value) => setValue("subIndustry", value)}
                 >
                   <SelectTrigger id="subIndustry">
@@ -201,7 +227,7 @@ const OnboardingForm = ({ industries }) => {
                   Saving...
                 </>
               ) : (
-                "Complete Profile"
+                isEditing ? "Save Changes" : "Complete Profile"
               )}
             </Button>
           </form>

@@ -70,3 +70,11 @@ export const coverLetterSchema = z.object({
   jobTitle: z.string().min(1, "Job title is required"),
   jobDescription: z.string().min(1, "Job description is required"),
 });
+
+// Server-side check of the data sent to updateUser (after the form's transforms)
+export const profileUpdateSchema = z.object({
+  industry: z.string().min(1).max(120),
+  experience: z.number().int().min(0).max(50),
+  bio: z.string().max(500).optional(),
+  skills: z.array(z.string().trim().min(1).max(60)).max(50).optional(),
+});
