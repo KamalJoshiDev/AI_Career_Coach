@@ -89,7 +89,7 @@ const OnboardingForm = ({ industries, initialData = null }) => {
       router.push("/dashboard");
       router.refresh();
     }
-  }, [updateResult, updateLoading]);
+  }, [updateResult, updateLoading, isEditing, router]);
 
   const watchIndustry = watch("industry");
 

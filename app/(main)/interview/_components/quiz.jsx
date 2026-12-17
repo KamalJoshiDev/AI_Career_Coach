@@ -26,6 +26,7 @@ export default function Quiz() {
     loading: generatingQuiz,
     fn: generateQuizFn,
     data: quiz,
+    setData: setQuiz,
   } = useFetch(generateQuiz);
 
   // questions + a signature the server checks when the result is saved
@@ -61,19 +62,28 @@ export default function Quiz() {
 
   const finishQuiz = async () => {
     try {
-      await saveQuizResultFn(quizData, answers, quiz.token);
+      await saveQuizResultFn(quizData, answers, quiz.token, quiz.category);
       toast.success("Quiz completed!");
     } catch (error) {
       toast.error(error.message || "Failed to save quiz results");
     }
   };
 
-  const startNewQuiz = () => {
+  const startQuiz = (category) => {
     setCurrentQuestion(0);
     setAnswers([]);
     setShowExplanation(false);
-    generateQuizFn();
     setResultData(null);
+    generateQuizFn(category);
+  };
+
+  const startNewQuiz = () => {
+    // Back to the start screen, to choose a quiz type again
+    setCurrentQuestion(0);
+    setAnswers([]);
+    setShowExplanation(false);
+    setResultData(null);
+    setQuiz(null);
   };
 
   if (generatingQuiz) {
@@ -93,17 +103,26 @@ export default function Quiz() {
     return (
       <Card className="mx-2">
         <CardHeader>
-          <CardTitle>Ready to test your knowledge?</CardTitle>
+          <CardTitle>Ready to practice?</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            This quiz contains 10 questions specific to your industry and
-            skills. Take your time and choose the best answer for each question.
+            Each quiz contains 10 questions specific to your industry and
+            skills. Choose technical questions to test your knowledge, or
+            behavioral questions to practice how you handle workplace
+            situations.
           </p>
         </CardContent>
-        <CardFooter>
-          <Button onClick={generateQuizFn} className="w-full">
-            Start Quiz
+        <CardFooter className="flex flex-col gap-2 sm:flex-row">
+          <Button onClick={() => startQuiz("Technical")} className="w-full">
+            Start Technical Quiz
+          </Button>
+          <Button
+            onClick={() => startQuiz("Behavioral")}
+            variant="outline"
+            className="w-full"
+          >
+            Start Behavioral Quiz
           </Button>
         </CardFooter>
       </Card>
@@ -116,7 +135,7 @@ export default function Quiz() {
     <Card className="mx-2">
       <CardHeader>
         <CardTitle>
-          Question {currentQuestion + 1} of {quizData.length}
+          {quiz.category} Question {currentQuestion + 1} of {quizData.length}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

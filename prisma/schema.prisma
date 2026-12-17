@@ -25,8 +25,9 @@ model User {
   // Relations
   skills        String[]  // Array of skills
   assessments   Assessment[]
-  resume        Resume?
+  resumes       Resume[]
   coverLetter   CoverLetter[]
+  aiUsage       AiUsage[]
 }
 
 model Assessment {
@@ -45,14 +46,27 @@ model Assessment {
 
 model Resume {
   id          String    @id @default(cuid())
-  userId      String    @unique    // One resume per user
+  userId      String
   user        User      @relation(fields: [userId], references: [id])
+  name        String    @default("My Resume")
   content     String    @db.Text // Markdown content
   formData    Json?     // Form fields (contact, summary, skills, entries) so the form can be restored
   atsScore    Float?
-  feedback    String?
+  feedback    String?   @db.Text // JSON from the last ATS check
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+// One row per AI request, used to limit how many a user can make per hour
+model AiUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model CoverLetter {

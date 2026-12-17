@@ -17,7 +17,23 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { saveResume } from "@/actions/resume";
+import { saveResume, deleteResume, scoreResume } from "@/actions/resume";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { EntryForm } from "./entry-form";
 import useFetch from "@/hooks/use-fetch";
 import { useUser } from "@clerk/nextjs";
@@ -34,7 +50,23 @@ const EMPTY_FORM = {
   projects: [],
 };
 
-export default function ResumeBuilder({ initialContent, initialFormData }) {
+function parseFeedback(resume) {
+  if (!resume?.feedback) return null;
+  try {
+    return JSON.parse(resume.feedback);
+  } catch {
+    return null;
+  }
+}
+
+export default function ResumeBuilder({ resumes = [], resume = null }) {
+  const router = useRouter();
+  const initialContent = resume?.content;
+  const initialFormData = resume?.formData;
+  const [name, setName] = useState(resume?.name ?? "My Resume");
+  const [jobDescription, setJobDescription] = useState("");
+  const [ats, setAts] = useState(parseFeedback(resume));
+  const [isScoring, setIsScoring] = useState(false);
   const [activeTab, setActiveTab] = useState("edit");
   const [previewContent, setPreviewContent] = useState(initialContent);
   const { user } = useUser();
@@ -74,17 +106,21 @@ export default function ResumeBuilder({ initialContent, initialFormData }) {
       const newContent = getCombinedContent();
       setPreviewContent(newContent ? newContent : initialContent);
     }
+    // getCombinedContent is rebuilt on every render, so it is left out on purpose
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formValues, activeTab]);
 
   // Handle save result
   useEffect(() => {
     if (saveResult && !isSaving) {
       toast.success("Resume saved successfully!");
+      // A newly created resume moves to its own address
+      if (!resume?.id) router.replace(`/resume?id=${saveResult.id}`);
     }
     if (saveError) {
       toast.error(saveError.message || "Failed to save resume");
     }
-  }, [saveResult, saveError, isSaving]);
+  }, [saveResult, saveError, isSaving, resume?.id, router]);
 
   const getContactMarkdown = () => {
     const { contactInfo } = formValues;
@@ -117,6 +153,33 @@ export default function ResumeBuilder({ initialContent, initialFormData }) {
 
   const [isGenerating, setIsGenerating] = useState(false);
 
+  const handleDelete = async () => {
+    try {
+      await deleteResume(resume.id);
+      toast.success("Resume deleted");
+      router.replace("/resume");
+      router.refresh();
+    } catch (error) {
+      toast.error(error.message || "Failed to delete resume");
+    }
+  };
+
+  const handleScore = async () => {
+    setIsScoring(true);
+    try {
+      const result = await scoreResume({
+        id: resume?.id,
+        content: previewContent,
+        jobDescription,
+      });
+      setAts(result);
+    } catch (error) {
+      toast.error(error.message || "Failed to check the resume");
+    } finally {
+      setIsScoring(false);
+    }
+  };
+
   const generatePDF = async () => {
     setIsGenerating(true);
     try {
@@ -145,7 +208,12 @@ export default function ResumeBuilder({ initialContent, initialFormData }) {
         .trim();
 
       console.log(previewContent, formattedContent);
-      await saveResumeFn(previewContent, data);
+      await saveResumeFn({
+        id: resume?.id,
+        name,
+        content: previewContent,
+        formData: data,
+      });
     } catch (error) {
       console.error("Save error:", error);
     }
@@ -153,11 +221,65 @@ export default function ResumeBuilder({ initialContent, initialFormData }) {
 
   return (
     <div data-color-mode="light" className="space-y-4">
+      {/* Resume switcher */}
+      <div className="flex flex-wrap items-center gap-2">
+        {resumes.map((r) => (
+          <Link key={r.id} href={`/resume?id=${r.id}`}>
+            <Button
+              size="sm"
+              variant={r.id === resume?.id ? "default" : "outline"}
+            >
+              {r.name}
+            </Button>
+          </Link>
+        ))}
+        <Link href="/resume?new=1">
+          <Button size="sm" variant={resume ? "ghost" : "default"}>
+            <Plus className="h-4 w-4" />
+            New resume
+          </Button>
+        </Link>
+      </div>
+
       <div className="flex flex-col md:flex-row justify-between items-center gap-2">
         <h1 className="font-bold gradient-title text-5xl md:text-6xl">
           Resume Builder
         </h1>
-        <div className="space-x-2">
+        <div className="space-x-2 flex flex-wrap items-center justify-end gap-y-2">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={60}
+            aria-label="Resume name"
+            className="w-44 inline-block"
+          />
+          {resume?.id && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Delete resume">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this resume?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently deletes &quot;{resume.name}&quot;. This
+                    action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           <Button
             variant="destructive"
             onClick={handleSubmit(onSubmit)}
@@ -419,6 +541,64 @@ export default function ResumeBuilder({ initialContent, initialFormData }) {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* ATS check */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5" />
+            ATS score
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Textarea
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            className="h-24"
+            placeholder="Optional: paste a job description to also check how well your resume matches it"
+          />
+          <Button
+            type="button"
+            onClick={handleScore}
+            disabled={isScoring || !previewContent}
+          >
+            {isScoring ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Checking...
+              </>
+            ) : (
+              "Check my resume"
+            )}
+          </Button>
+
+          {ats && (
+            <div className="space-y-4">
+              <div>
+                <div className="text-3xl font-bold">{Math.round(ats.score)}/100</div>
+                <Progress value={ats.score} className="w-full" />
+              </div>
+              {[
+                ["Strengths", ats.strengths],
+                ["How to improve", ats.improvements],
+                ["Missing keywords", ats.missingKeywords],
+              ].map(
+                ([title, items]) =>
+                  items?.length > 0 && (
+                    <div key={title}>
+                      <p className="font-medium">{title}</p>
+                      <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                        {items.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

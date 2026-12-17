@@ -6,9 +6,12 @@ An AI-powered career coaching web app. Users sign up, tell the app about their i
 
 - **Onboarding** – choose your industry, sub-industry, experience, skills and bio to personalise everything else.
 - **Industry insights dashboard** – AI-generated salary ranges by role, growth rate, demand level, top skills, market outlook and key trends. Refreshed weekly by a background job.
-- **Resume builder** – structured form (contact info, summary, skills, experience, education, projects) with a Markdown editor, AI-assisted improvement of entries, and PDF export.
-- **AI cover letter generator** – creates tailored cover letters from a job title, company and job description; saved letters can be viewed, edited and deleted.
-- **Mock interviews** – industry- and skill-specific multiple-choice quizzes with scoring, explanations, an AI improvement tip, and a performance chart/history over time.
+- **Edit profile** – change your industry, skills, experience and bio at any time (Growth Tools → Edit Profile).
+- **Resume builder** – up to 10 resumes, each with a structured form (contact info, summary, skills, experience, education, projects) that is saved and restored, a Markdown editor, AI-assisted improvement of entries, PDF export, and an **ATS score** check (optionally against a job description).
+- **AI cover letter generator** – creates tailored cover letters from a job title, company and job description; saved letters can be edited, copied, downloaded as PDF and deleted.
+- **Mock interviews** – technical and behavioral multiple-choice quizzes for your industry and skills, scored on the server, with explanations, an AI improvement tip, a performance chart and quiz history.
+
+Every AI request is limited per user (20 per hour by default, change it with `AI_HOURLY_LIMIT`).
 
 ## Tech stack
 
@@ -33,7 +36,7 @@ prisma/         Database schema and migrations
 data/           Static content for the landing page (features, FAQs, industries, testimonials)
 ```
 
-Database models: `User`, `Assessment`, `Resume`, `CoverLetter`, `IndustryInsight`.
+Database models: `User`, `Assessment`, `Resume`, `CoverLetter`, `IndustryInsight`, `AiUsage`.
 
 ## Getting started
 
@@ -57,7 +60,12 @@ Database models: `User`, `Assessment`, `Resume`, `CoverLetter`, `IndustryInsight
    NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding
 
    GEMINI_API_KEY=
+
+   # Optional: AI requests allowed per user per hour (default 20)
+   AI_HOURLY_LIMIT=20
    ```
+
+   The app checks the required variables when it starts and tells you which ones are missing.
 
 3. Apply the database migrations:
 
@@ -81,9 +89,10 @@ Database models: `User`, `Assessment`, `Resume`, `CoverLetter`, `IndustryInsight
 | `npm run build` | Production build |
 | `npm start` | Run the production build |
 | `npm run lint` | Lint the code |
+| `npm test` | Run the unit tests |
 
 ## Workflow
 
 - `master` – stable branch
 - `Dev` – development branch
-- GitHub Actions CI (`.github/workflows/ci.yml`) runs lint and build on pushes and pull requests.
+- GitHub Actions CI (`.github/workflows/ci.yml`) runs lint, tests and build on pushes and pull requests.

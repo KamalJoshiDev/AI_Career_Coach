@@ -2,34 +2,32 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { model } from "@/lib/gemini";
+import { model, generateJson } from "@/lib/gemini";
+import { quizSchema } from "@/lib/ai-json";
+import { checkAiLimit } from "@/lib/rate-limit";
 import { signQuiz, verifyQuiz } from "@/lib/quiz-token";
 
 
-export async function generateQuiz() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+const CATEGORIES = ["Technical", "Behavioral"];
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-    select: {
-      industry: true,
-      skills: true,
-    },
-  });
+function quizPrompt(category, user) {
+  const skills = user.skills?.length
+    ? ` with expertise in ${user.skills.join(", ")}`
+    : "";
 
-  if (!user) throw new Error("User not found");
+  const topic =
+    category === "Behavioral"
+      ? `Generate 10 behavioral interview questions for a ${user.industry} professional${skills}.
+    Each question describes a realistic workplace situation (teamwork, conflict, leadership, deadlines, failure, communication)
+    and asks what the candidate should do or say. Give 4 answer options; exactly one is the best, most professional response.`
+      : `Generate 10 technical interview questions for a ${user.industry} professional${skills}.
+    Each question should be multiple choice with 4 options.`;
 
-  const prompt = `
-    Generate 10 technical interview questions for a ${
-      user.industry
-    } professional${
-    user.skills?.length ? ` with expertise in ${user.skills.join(", ")}` : ""
-  }.
-    
-    Each question should be multiple choice with 4 options.
-    
-    Return the response in this JSON format only, no additional text:
+  return `
+    ${topic}
+
+    Return the response in this JSON format only, no additional text.
+    "correctAnswer" must be exactly equal to one of the options:
     {
       "questions": [
         {
@@ -41,37 +39,46 @@ export async function generateQuiz() {
       ]
     }
   `;
+}
+
+export async function generateQuiz(category = "Technical") {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+  if (!CATEGORIES.includes(category)) throw new Error("Invalid quiz type");
+
+  const user = await db.user.findUnique({
+    where: { clerkUserId: userId },
+    select: {
+      id: true,
+      industry: true,
+      skills: true,
+    },
+  });
+
+  if (!user) throw new Error("User not found");
+  if (!user.industry) throw new Error("Please complete your profile first");
+
+  await checkAiLimit(user.id);
 
   try {
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-    const quiz = JSON.parse(cleanedText);
-
-    const questions = quiz.questions;
-    if (
-      !Array.isArray(questions) ||
-      questions.length === 0 ||
-      !questions.every(
-        (q) =>
-          typeof q.question === "string" &&
-          Array.isArray(q.options) &&
-          typeof q.correctAnswer === "string"
-      )
-    ) {
-      throw new Error("Unexpected quiz format");
-    }
+    const { questions } = await generateJson(
+      quizPrompt(category, user),
+      quizSchema
+    );
 
     // The token lets saveQuizResult verify these questions were not changed
-    return { questions, token: signQuiz(userId, questions) };
+    return {
+      questions,
+      category,
+      token: signQuiz(userId, category, questions),
+    };
   } catch (error) {
     console.error("Error generating quiz:", error);
     throw new Error("Failed to generate quiz questions");
   }
 }
 
-export async function saveQuizResult(questions, answers, token) {
+export async function saveQuizResult(questions, answers, token, category) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -81,7 +88,7 @@ export async function saveQuizResult(questions, answers, token) {
 
   if (!user) throw new Error("User not found");
 
-  if (!verifyQuiz(userId, questions, token)) {
+  if (!CATEGORIES.includes(category) || !verifyQuiz(userId, category, questions, token)) {
     throw new Error("Invalid or expired quiz. Please start a new quiz.");
   }
   if (
@@ -119,7 +126,7 @@ export async function saveQuizResult(questions, answers, token) {
       .join("\n\n");
 
     const improvementPrompt = `
-      The user got the following ${user.industry} technical interview questions wrong:
+      The user got the following ${user.industry} ${category.toLowerCase()} interview questions wrong:
 
       ${wrongQuestionsText}
 
@@ -133,7 +140,6 @@ export async function saveQuizResult(questions, answers, token) {
       const tipResult = await model.generateContent(improvementPrompt);
 
       improvementTip = tipResult.response.text().trim();
-      console.log(improvementTip);
     } catch (error) {
       console.error("Error generating improvement tip:", error);
       // Continue without improvement tip if generation fails
@@ -146,7 +152,7 @@ export async function saveQuizResult(questions, answers, token) {
         userId: user.id,
         quizScore: score,
         questions: questionResults,
-        category: "Technical",
+        category,
         improvementTip,
       },
     });

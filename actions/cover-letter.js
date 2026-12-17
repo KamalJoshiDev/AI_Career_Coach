@@ -3,9 +3,13 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model } from "@/lib/gemini";
+import { checkAiLimit } from "@/lib/rate-limit";
+import { coverLetterSchema } from "@/app/lib/schema";
+import { revalidatePath } from "next/cache";
 
 
-export async function generateCoverLetter(data) {
+export async function generateCoverLetter(rawData) {
+  let data = rawData;
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -14,6 +18,13 @@ export async function generateCoverLetter(data) {
   });
 
   if (!user) throw new Error("User not found");
+  if (!user.industry) throw new Error("Please complete your profile first");
+
+  const input = coverLetterSchema.safeParse(data);
+  if (!input.success) throw new Error("Please fill in all the fields");
+  data = input.data;
+
+  await checkAiLimit(user.id);
 
   const prompt = `
     Write a professional cover letter for a ${data.jobTitle} position at ${
@@ -117,4 +128,29 @@ export async function deleteCoverLetter(id) {
       userId: user.id,
     },
   });
+}
+
+export async function updateCoverLetter(id, content) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+
+  const user = await db.user.findUnique({
+    where: { clerkUserId: userId },
+  });
+
+  if (!user) throw new Error("User not found");
+
+  if (typeof content !== "string" || !content.trim() || content.length > 20_000) {
+    throw new Error("Invalid cover letter content");
+  }
+
+  // updateMany so the userId check is part of the query (only your own letters)
+  const { count } = await db.coverLetter.updateMany({
+    where: { id, userId: user.id },
+    data: { content, status: "completed" },
+  });
+  if (count === 0) throw new Error("Cover letter not found");
+
+  revalidatePath(`/ai-cover-letter/${id}`);
+  return { success: true };
 }
