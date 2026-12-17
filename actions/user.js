@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { generateAIInsights } from "@/lib/insights";
+import { checkAiLimit } from "@/lib/rate-limit";
 import { industries } from "@/data/industries";
 import { profileUpdateSchema } from "@/app/lib/schema";
 
@@ -40,6 +41,7 @@ export async function updateUser(rawData) {
     });
 
     if (!industryInsight) {
+      await checkAiLimit(user.id);
       const insights = await generateAIInsights(data.industry);
 
       industryInsight = await db.industryInsight.upsert({
@@ -67,7 +69,12 @@ export async function updateUser(rawData) {
     return { success: true, updatedUser, industryInsight };
   } catch (error) {
     console.error("Error updating user and industry:", error.message);
-    throw new Error("Failed to update profile");
+    // Show the rate-limit message as it is; hide other internal errors
+    throw new Error(
+      error.message?.startsWith("You have reached")
+        ? error.message
+        : "Failed to update profile"
+    );
   }
 }
 
