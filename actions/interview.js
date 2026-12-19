@@ -3,7 +3,8 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model, generateJson } from "@/lib/gemini";
-import { quizSchema } from "@/lib/ai-json";
+import { quizSchema, openQuestionSchema, answerFeedbackSchema } from "@/lib/ai-json";
+import { getCurrentUser } from "@/lib/current-user";
 import { checkAiLimit } from "@/lib/rate-limit";
 import { signQuiz, verifyQuiz } from "@/lib/quiz-token";
 
@@ -189,4 +190,92 @@ export async function getAssessments() {
     console.error("Error fetching assessments:", error);
     throw new Error("Failed to fetch assessments");
   }
+}
+
+// ---------- Open-ended answer practice ----------
+
+export async function generateOpenQuestion(category = "Behavioral") {
+  const user = await getCurrentUser();
+  if (!CATEGORIES.includes(category)) throw new Error("Invalid question type");
+  if (!user.industry) throw new Error("Please complete your profile first");
+
+  await checkAiLimit(user.id);
+
+  const kind =
+    category === "Behavioral"
+      ? "a behavioral interview question (for example about teamwork, conflict, failure or leadership)"
+      : `a technical interview question that needs a short written explanation${
+          user.skills?.length ? `, related to ${user.skills.slice(0, 5).join(", ")}` : ""
+        }`;
+
+  const result = await generateJson(
+    `Write ${kind} for a ${user.industry} professional with ${
+      user.experience ?? 0
+    } years of experience.
+    The question must be answerable in a few paragraphs, with no multiple choice.
+    Return ONLY this JSON: { "question": "string" }`,
+    openQuestionSchema
+  );
+
+  return { question: result.question, category };
+}
+
+export async function scoreAnswer({ question, answer, category }) {
+  const user = await getCurrentUser();
+
+  if (!CATEGORIES.includes(category)) throw new Error("Invalid question type");
+  if (typeof question !== "string" || question.length < 10 || question.length > 600) {
+    throw new Error("Invalid question");
+  }
+  if (typeof answer !== "string" || answer.trim().length < 30) {
+    throw new Error("Write a longer answer (at least a few sentences)");
+  }
+  if (answer.length > 5000) throw new Error("Answer is too long (5000 characters max)");
+
+  await checkAiLimit(user.id);
+
+  const method =
+    category === "Behavioral"
+      ? "Judge it with the STAR method (Situation, Task, Action, Result), clarity and specific results."
+      : "Judge it on technical accuracy, depth, clarity and use of examples.";
+
+  const feedback = await generateJson(
+    `You are a strict but encouraging interviewer for a ${user.industry} role.
+    Question: "${question}"
+    Candidate answer: """${answer}"""
+
+    ${method}
+    Return ONLY this JSON:
+    {
+      "score": number from 0 to 100,
+      "strengths": ["short point", "..."],
+      "improvements": ["specific, actionable point", "..."],
+      "betterAnswer": "a stronger version of the answer, written in first person, under 180 words"
+    }
+    Give 2-4 items each for strengths and improvements.`,
+    answerFeedbackSchema
+  );
+
+  const attempt = await db.answerAttempt.create({
+    data: {
+      userId: user.id,
+      category,
+      question,
+      answer: answer.trim(),
+      score: feedback.score,
+      feedback,
+    },
+  });
+
+  return { id: attempt.id, ...feedback };
+}
+
+export async function getAnswerAttempts() {
+  const user = await getCurrentUser();
+
+  return await db.answerAttempt.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
 }

@@ -15,10 +15,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { generateCoverLetter } from "@/actions/cover-letter";
-import useFetch from "@/hooks/use-fetch";
+import { saveGeneratedCoverLetter } from "@/actions/cover-letter";
+import ReactMarkdown from "react-markdown";
 import { coverLetterSchema } from "@/app/lib/schema";
-import { useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function CoverLetterGenerator() {
@@ -33,26 +33,42 @@ export default function CoverLetterGenerator() {
     resolver: zodResolver(coverLetterSchema),
   });
 
-  const {
-    loading: generating,
-    fn: generateLetterFn,
-    data: generatedLetter,
-  } = useFetch(generateCoverLetter);
+  const [generating, setGenerating] = useState(false);
+  const [draft, setDraft] = useState("");
 
-  // Update content when letter is generated
-  useEffect(() => {
-    if (generatedLetter) {
-      toast.success("Cover letter generated successfully!");
-      router.push(`/ai-cover-letter/${generatedLetter.id}`);
-      reset();
-    }
-  }, [generatedLetter, reset, router]);
-
+  // The letter streams in word by word, then is saved when it is complete
   const onSubmit = async (data) => {
+    setGenerating(true);
+    setDraft("");
     try {
-      await generateLetterFn(data);
+      const response = await fetch("/api/cover-letter/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok || !response.body) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "Failed to generate cover letter");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let text = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        setDraft(text);
+      }
+
+      const saved = await saveGeneratedCoverLetter({ ...data, content: text });
+      toast.success("Cover letter generated successfully!");
+      reset();
+      router.push(`/ai-cover-letter/${saved.id}`);
     } catch (error) {
       toast.error(error.message || "Failed to generate cover letter");
+      setGenerating(false);
     }
   };
 
@@ -128,6 +144,20 @@ export default function CoverLetterGenerator() {
           </form>
         </CardContent>
       </Card>
+
+      {draft && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-display text-2xl font-medium">Your letter</CardTitle>
+            <CardDescription>Writing it now. It is saved automatically when finished.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3 text-sm leading-relaxed [&_h1]:font-display [&_h1]:text-2xl [&_h2]:font-display [&_h2]:text-xl">
+              <ReactMarkdown>{draft}</ReactMarkdown>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -210,7 +210,7 @@ export default function LandingPage() {
               insights right away.
             </p>
             <div className="pt-4">
-              <CtaButton href="/dashboard" tone="orange">
+              <CtaButton href="/overview" tone="orange">
                 Start now
               </CtaButton>
             </div>

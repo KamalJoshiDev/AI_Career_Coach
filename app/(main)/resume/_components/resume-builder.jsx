@@ -18,10 +18,23 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { saveResume, deleteResume, scoreResume } from "@/actions/resume";
+import {
+  saveResume,
+  deleteResume,
+  scoreResume,
+  tailorResume,
+  importResumeFromPdf,
+} from "@/actions/resume";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, FileUp, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,6 +82,11 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
   const [jobDescription, setJobDescription] = useState("");
   const [ats, setAts] = useState(parseFeedback(resume));
   const [isScoring, setIsScoring] = useState(false);
+  const [template, setTemplate] = useState("classic");
+  const [tailorJob, setTailorJob] = useState("");
+  const [isTailoring, setIsTailoring] = useState(false);
+  const [tailored, setTailored] = useState(null);
+  const [isImporting, setIsImporting] = useState(false);
   const [activeTab, setActiveTab] = useState("edit");
   const [previewContent, setPreviewContent] = useState(initialContent);
   const { user } = useUser();
@@ -79,6 +97,7 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(resumeSchema),
@@ -124,8 +143,8 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
     }
   }, [saveResult, saveError, isSaving, resume?.id, router]);
 
-  const getContactMarkdown = () => {
-    const { contactInfo } = formValues;
+  const getContactMarkdown = (values = formValues) => {
+    const { contactInfo } = values;
     const parts = [];
     if (contactInfo.email) parts.push(`📧 ${contactInfo.email}`);
     if (contactInfo.mobile) parts.push(`📱 ${contactInfo.mobile}`);
@@ -134,15 +153,15 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
     if (contactInfo.twitter) parts.push(`🐦 [Twitter](${contactInfo.twitter})`);
 
     return parts.length > 0
-      ? `## <div align="center">${user.fullName}</div>
+      ? `## <div align="center">${user?.fullName ?? ""}</div>
         \n\n<div align="center">\n\n${parts.join(" | ")}\n\n</div>`
       : "";
   };
 
-  const getCombinedContent = () => {
-    const { summary, skills, experience, education, projects } = formValues;
+  const getCombinedContent = (values = formValues) => {
+    const { summary, skills, experience, education, projects } = values;
     return [
-      getContactMarkdown(),
+      getContactMarkdown(values),
       summary && `## Professional Summary\n\n${summary}`,
       skills && `## Skills\n\n${skills}`,
       entriesToMarkdown(experience, "Work Experience"),
@@ -182,13 +201,57 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
     }
   };
 
+  const handleTailor = async () => {
+    setIsTailoring(true);
+    try {
+      const result = await tailorResume({
+        content: previewContent,
+        jobDescription: tailorJob,
+      });
+      setTailored(result);
+    } catch (error) {
+      toast.error(error.message || "Could not tailor the resume");
+    } finally {
+      setIsTailoring(false);
+    }
+  };
+
+  const applyTailored = () => {
+    setPreviewContent(tailored.content);
+    setActiveTab("preview");
+    setTailored(null);
+    toast.success("Applied. Review it, then press Save.");
+  };
+
+  const handleImport = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setIsImporting(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const imported = await importResumeFromPdf(body);
+      // fill the form and the Markdown from the imported data
+      reset(imported, { keepDefaultValues: false });
+      setPreviewContent(getCombinedContent(imported));
+      setActiveTab("edit");
+      toast.success("Imported. Please check every section, then press Save.");
+    } catch (error) {
+      toast.error(error.message || "Could not read the PDF");
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const generatePDF = async () => {
     setIsGenerating(true);
     try {
       const element = document.getElementById("resume-pdf");
       const opt = {
         margin: [15, 15],
-        filename: "resume.pdf",
+        filename: `${name.trim() || "resume"}.pdf`,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
@@ -315,6 +378,47 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
               </>
             )}
           </Button>
+        </div>
+      </div>
+
+      {/* Import and PDF template */}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="inline-flex">
+          <input
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={handleImport}
+            disabled={isImporting}
+          />
+          <span
+            className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-foreground/25 px-5 text-sm font-medium transition-all hover:border-foreground hover:bg-accent ${
+              isImporting ? "pointer-events-none opacity-60" : ""
+            }`}
+          >
+            {isImporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileUp className="h-4 w-4" />
+            )}
+            Import from PDF
+          </span>
+        </label>
+
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+            PDF template
+          </span>
+          <Select value={template} onValueChange={setTemplate}>
+            <SelectTrigger className="h-10 w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="classic">Classic</SelectItem>
+              <SelectItem value="modern">Modern</SelectItem>
+              <SelectItem value="compact">Compact</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -534,7 +638,11 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
             />
           </div>
           <div className="hidden">
-            <div id="resume-pdf" data-color-mode="light">
+            <div
+              id="resume-pdf"
+              data-color-mode="light"
+              className={`resume-tpl resume-tpl-${template}`}
+            >
               <MDEditor.Markdown
                 source={previewContent}
                 style={{
@@ -600,6 +708,77 @@ export default function ResumeBuilder({ resumes = [], resume = null }) {
                     </div>
                   )
               )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Tailor to a job */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 font-display text-2xl font-medium">
+            <Wand2 className="h-5 w-5" />
+            Tailor to a job
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Paste a job description. The AI rewords your resume to match it, without inventing
+            anything. You review the result before it replaces your text.
+          </p>
+          <Textarea
+            value={tailorJob}
+            onChange={(e) => setTailorJob(e.target.value)}
+            className="h-28"
+            placeholder="Paste the job description here"
+          />
+          <Button
+            type="button"
+            onClick={handleTailor}
+            disabled={isTailoring || !previewContent || tailorJob.trim().length < 40}
+          >
+            {isTailoring ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Tailoring...
+              </>
+            ) : (
+              "Tailor my resume"
+            )}
+          </Button>
+
+          {tailored && (
+            <div className="space-y-4 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+              {tailored.changes.length > 0 && (
+                <div>
+                  <p className="eyebrow mb-2">What changed</p>
+                  <ul className="space-y-1.5 text-sm text-muted-foreground">
+                    {tailored.changes.map((c, i) => (
+                      <li key={i} className="flex gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {tailored.keywordsAdded.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {tailored.keywordsAdded.map((k) => (
+                    <span key={k} className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]">
+                      {k}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <Button type="button" onClick={applyTailored}>
+                  Use tailored version
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setTailored(null)}>
+                  Discard
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>

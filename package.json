@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "node --test \"tests/*.test.mjs\"",
+    "e2e": "playwright test",
+    "seed:demo": "node prisma/seed-demo.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -48,6 +50,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.49.0",
     "eslint": "^9",
     "eslint-config-next": "15.1.4",
     "postcss": "^8",

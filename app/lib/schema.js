@@ -78,3 +78,27 @@ export const profileUpdateSchema = z.object({
   bio: z.string().max(500).optional(),
   skills: z.array(z.string().trim().min(1).max(60)).max(50).optional(),
 });
+
+export const APPLICATION_STATUSES = [
+  "saved",
+  "applied",
+  "interview",
+  "offer",
+  "rejected",
+];
+
+export const applicationSchema = z.object({
+  company: z.string().trim().min(1, "Company is required").max(120),
+  role: z.string().trim().min(1, "Role is required").max(120),
+  status: z.enum(APPLICATION_STATUSES).default("saved"),
+  jobUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === "" || /^https?:\/\//i.test(v), "Link must start with http:// or https://")
+    .optional()
+    .default(""),
+  notes: z.string().max(2000).optional().default(""),
+  coverLetterId: z.string().optional().nullable(),
+  resumeId: z.string().optional().nullable(),
+});

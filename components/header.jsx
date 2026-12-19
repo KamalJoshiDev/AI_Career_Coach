@@ -39,12 +39,12 @@ export default async function Header() {
 
           <Show when="signed-in">
             {/* Menu for small screens */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   aria-label="Open menu"
-                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card/70 md:hidden"
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card/70 lg:hidden"
                 >
                   <Menu className="h-[18px] w-[18px]" />
                 </button>
@@ -79,7 +79,7 @@ export default async function Header() {
                 Sign in
               </button>
             </SignInButton>
-            <CtaButton href="/dashboard" tone="dark" size="sm">
+            <CtaButton href="/overview" tone="dark" size="sm">
               Get started
             </CtaButton>
           </Show>

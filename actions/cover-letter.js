@@ -4,8 +4,10 @@ import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model } from "@/lib/gemini";
 import { checkAiLimit } from "@/lib/rate-limit";
+import { coverLetterPrompt } from "@/lib/cover-letter-prompt";
 import { coverLetterSchema } from "@/app/lib/schema";
 import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/current-user";
 
 
 export async function generateCoverLetter(rawData) {
@@ -26,31 +28,7 @@ export async function generateCoverLetter(rawData) {
 
   await checkAiLimit(user.id);
 
-  const prompt = `
-    Write a professional cover letter for a ${data.jobTitle} position at ${
-    data.companyName
-  }.
-    
-    About the candidate:
-    - Industry: ${user.industry}
-    - Years of Experience: ${user.experience}
-    - Skills: ${user.skills?.join(", ")}
-    - Professional Background: ${user.bio}
-    
-    Job Description:
-    ${data.jobDescription}
-    
-    Requirements:
-    1. Use a professional, enthusiastic tone
-    2. Highlight relevant skills and experience
-    3. Show understanding of the company's needs
-    4. Keep it concise (max 400 words)
-    5. Use proper business letter formatting in markdown
-    6. Include specific examples of achievements
-    7. Relate candidate's background to job requirements
-    
-    Format the letter in markdown.
-  `;
+  const prompt = coverLetterPrompt(user, data);
 
   try {
     const result = await model.generateContent(prompt);
@@ -153,4 +131,26 @@ export async function updateCoverLetter(id, content) {
 
   revalidatePath(`/ai-cover-letter/${id}`);
   return { success: true };
+}
+
+// Saves a letter that was streamed to the browser (see /api/cover-letter/stream)
+export async function saveGeneratedCoverLetter({ content, ...input }) {
+  const user = await getCurrentUser();
+
+  const parsed = coverLetterSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Please fill in all the fields");
+  if (typeof content !== "string" || content.trim().length < 50 || content.length > 20_000) {
+    throw new Error("The generated letter is not valid");
+  }
+
+  return await db.coverLetter.create({
+    data: {
+      content: content.trim(),
+      jobDescription: parsed.data.jobDescription,
+      companyName: parsed.data.companyName,
+      jobTitle: parsed.data.jobTitle,
+      status: "completed",
+      userId: user.id,
+    },
+  });
 }

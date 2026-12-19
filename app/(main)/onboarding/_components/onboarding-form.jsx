@@ -86,7 +86,7 @@ const OnboardingForm = ({ industries, initialData = null }) => {
           ? "Profile updated successfully!"
           : "Profile completed successfully!"
       );
-      router.push("/dashboard");
+      router.push("/overview");
       router.refresh();
     }
   }, [updateResult, updateLoading, isEditing, router]);

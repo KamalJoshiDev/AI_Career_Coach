@@ -28,6 +28,13 @@ model User {
   resumes       Resume[]
   coverLetter   CoverLetter[]
   aiUsage       AiUsage[]
+  applications  JobApplication[]
+  answerAttempts AnswerAttempt[]
+  learningPlan  LearningPlan?
+
+  // Email reminders (sent by the daily Inngest job when RESEND_API_KEY is set)
+  emailReminders Boolean  @default(true)
+  lastReminderAt DateTime?
 }
 
 model Assessment {
@@ -111,4 +118,47 @@ model IndustryInsight {
   nextUpdate    DateTime  // Scheduled update time
 
   @@index([industry])
+}
+// Job application tracker (one row per job you applied to)
+model JobApplication {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       String
+  role          String
+  status        String    @default("saved") // saved, applied, interview, offer, rejected
+  jobUrl        String?
+  notes         String?
+  coverLetterId String?   // optional link to a saved cover letter
+  resumeId      String?   // optional link to a saved resume
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId, status])
+}
+
+// One practised open-ended interview answer with the AI feedback
+model AnswerAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  String   // "Technical" or "Behavioral"
+  question  String
+  answer    String   @db.Text
+  score     Float
+  feedback  Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Last generated learning plan (one per user)
+model LearningPlan {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gaps      String[] // skills the plan was built for
+  plan      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

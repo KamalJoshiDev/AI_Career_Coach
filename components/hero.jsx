@@ -170,7 +170,7 @@ const HeroSection = () => {
         </p>
 
         <div className="reveal delay-3 mt-10 flex flex-wrap items-center justify-center gap-3">
-          <CtaButton href="/dashboard" tone="orange">
+          <CtaButton href="/overview" tone="orange">
             Get started
           </CtaButton>
           <CtaButton href="#how-it-works" tone="outline" external>

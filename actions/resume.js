@@ -3,7 +3,12 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { model, generateJson } from "@/lib/gemini";
-import { atsSchema } from "@/lib/ai-json";
+import {
+  atsSchema,
+  tailorSchema,
+  importedResumeSchema,
+  generateValidatedJson,
+} from "@/lib/ai-json";
 import { checkAiLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { resumeSchema } from "@/app/lib/schema";
@@ -193,4 +198,120 @@ export async function improveWithAI({ current, type }) {
     console.error("Error improving content:", error);
     throw new Error("Failed to improve content");
   }
+}
+
+// ---------- Tailor a resume to a job description ----------
+
+export async function tailorResume({ content, jobDescription }) {
+  const user = await getCurrentUser();
+
+  if (typeof content !== "string" || content.trim().length < 50) {
+    throw new Error("Add some content to your resume first");
+  }
+  if (typeof jobDescription !== "string" || jobDescription.trim().length < 40) {
+    throw new Error("Paste the job description first");
+  }
+
+  await checkAiLimit(user.id);
+
+  return await generateJson(
+    `You are an expert resume writer. Tailor the resume below to the job description.
+
+    Resume (markdown):
+    """
+    ${content.slice(0, 20000)}
+    """
+
+    Job description:
+    """
+    ${jobDescription.trim().slice(0, 8000)}
+    """
+
+    Rules:
+    - Keep it truthful. NEVER invent employers, job titles, dates, degrees, numbers or skills that are not in the resume.
+    - You may reword, reorder and emphasise what is already there, and use the job's keywords where they honestly apply.
+    - Keep the same markdown structure and headings.
+
+    Return ONLY this JSON:
+    {
+      "content": "the full tailored resume in markdown",
+      "changes": ["short description of each important change"],
+      "keywordsAdded": ["keyword from the job description that you worked in"]
+    }`,
+    tailorSchema
+  );
+}
+
+// ---------- Import a resume from a PDF ----------
+
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
+const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export async function importResumeFromPdf(formData) {
+  const user = await getCurrentUser();
+
+  const file = formData?.get("file");
+  if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") {
+    throw new Error("Choose a PDF file");
+  }
+  if (file.type !== "application/pdf") throw new Error("Only PDF files are supported");
+  if (file.size > MAX_PDF_BYTES) throw new Error("The PDF must be smaller than 4 MB");
+
+  await checkAiLimit(user.id);
+
+  const data = Buffer.from(await file.arrayBuffer()).toString("base64");
+  const instructions = `Extract the resume in this PDF into JSON. Return ONLY this JSON:
+    {
+      "contactInfo": { "email": "", "mobile": "", "linkedin": "", "twitter": "" },
+      "summary": "professional summary",
+      "skills": "comma separated skills",
+      "experience": [ { "title": "", "organization": "", "startDate": "Mon YYYY", "endDate": "Mon YYYY", "description": "", "current": false } ],
+      "education": [ same entry shape, title = degree, organization = school ],
+      "projects": [ same entry shape ]
+    }
+    Use "Mon YYYY" dates (for example "Jan 2022"). Set "current": true and leave endDate empty for a present job.
+    Copy the text faithfully. Do not invent anything. Use empty strings for missing values.`;
+
+  const parsed = await generateValidatedJson(
+    async () =>
+      (
+        await model.generateContent([
+          { inlineData: { mimeType: "application/pdf", data } },
+          { text: instructions },
+        ])
+      ).response.text(),
+    instructions,
+    importedResumeSchema
+  );
+
+  // Tidy the entries so they pass the resume form's own checks
+  const tidy = (entries) =>
+    entries
+      .filter((e) => e.title || e.organization)
+      .slice(0, 15)
+      .map((e) => {
+        const current = e.current || !e.endDate;
+        return {
+          title: (e.title || e.organization).slice(0, 150),
+          organization: (e.organization || e.title).slice(0, 150),
+          startDate: e.startDate || "N/A",
+          endDate: current ? "" : e.endDate,
+          description: (e.description || "-").slice(0, 3000),
+          current,
+        };
+      });
+
+  return {
+    contactInfo: {
+      email: emailOk(parsed.contactInfo.email) ? parsed.contactInfo.email : "",
+      mobile: parsed.contactInfo.mobile.slice(0, 40),
+      linkedin: parsed.contactInfo.linkedin.slice(0, 200),
+      twitter: parsed.contactInfo.twitter.slice(0, 200),
+    },
+    summary: parsed.summary.slice(0, 3000),
+    skills: parsed.skills.slice(0, 1000),
+    experience: tidy(parsed.experience),
+    education: tidy(parsed.education),
+    projects: tidy(parsed.projects),
+  };
 }
